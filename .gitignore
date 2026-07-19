@@ -8,6 +8,7 @@ wheels/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+catboost_info/
 
 # Virtual environments
 .venv
