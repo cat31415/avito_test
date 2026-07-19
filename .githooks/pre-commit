@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+.venv/bin/python scripts/sanitize_notebooks.py --check
+exec .venv/bin/python scripts/check_public_repo.py

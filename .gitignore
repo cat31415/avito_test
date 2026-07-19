@@ -1,0 +1,32 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv
+
+# Private task data. The public repository contains only the schema/readme.
+data/*
+!data/README.md
+
+# Predictions and derived artifacts can reveal information about the test set.
+answer.csv
+outputs/
+
+# Downloaded model weights and local checkpoints.
+models/
+
+# Notebook execution state may embed calibration labels or test queries.
+.ipynb_checkpoints/
+notebooks/.executed/
+
+# Local editor/agent state.
+.vscode/
+.gstack/
