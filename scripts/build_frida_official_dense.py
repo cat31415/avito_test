@@ -28,6 +28,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data"
 PROCESSED_DIR = DATA_DIR / "processed"
 MODEL_REPO_ID = "ai-forever/FRIDA"
+MODEL_REVISION = "aed004da8d09c33f6a51240fd9f5bcc625225b67"
 MODEL_DIR = PROJECT_ROOT / "models" / "frida-official"
 MODEL_PATH = MODEL_DIR / "model.safetensors"
 MODEL_PREFIX = "frida_official"
@@ -122,6 +123,7 @@ def install_model() -> Path:
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     snapshot_download(
         repo_id=MODEL_REPO_ID,
+        revision=MODEL_REVISION,
         local_dir=MODEL_DIR,
         allow_patterns=MODEL_FILES,
         max_workers=1,
@@ -156,8 +158,7 @@ def encode_checkpointed(
     completed = len(cached) if cached is not None else 0
     if completed:
         print(
-            f"resumed {prompt_name} {completed}/{len(texts)} from "
-            f"{checkpoint_path}",
+            f"resumed {prompt_name} {completed}/{len(texts)} from {checkpoint_path}",
             flush=True,
         )
 
@@ -286,9 +287,7 @@ def main() -> None:
         model,
         unique_chunk_texts,
         prompt_name="search_document",
-        checkpoint_path=(
-            PROCESSED_DIR / f"{MODEL_PREFIX}_chunks.checkpoint.npz"
-        ),
+        checkpoint_path=(PROCESSED_DIR / f"{MODEL_PREFIX}_chunks.checkpoint.npz"),
         batch_size=batch_size,
     )
     chunk_embeddings = unique_chunk_embeddings[chunk_text_inverse]
@@ -297,9 +296,7 @@ def main() -> None:
             model,
             queries["query_text"].fillna("").astype(str).tolist(),
             prompt_name="search_query",
-            checkpoint_path=(
-                PROCESSED_DIR / f"{MODEL_PREFIX}_{split}.checkpoint.npz"
-            ),
+            checkpoint_path=(PROCESSED_DIR / f"{MODEL_PREFIX}_{split}.checkpoint.npz"),
             batch_size=batch_size,
         )
         scores, ranks = article_scores(

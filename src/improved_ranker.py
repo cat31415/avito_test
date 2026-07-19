@@ -126,7 +126,9 @@ class ImprovedRanker:
 
     def __init__(self) -> None:
         self.calibration = pd.read_feather(DATA_DIR / "calibration.f")
-        self.calibration["relevant_ids"] = self.calibration["ground_truth"].map(_parse_ids)
+        self.calibration["relevant_ids"] = self.calibration["ground_truth"].map(
+            _parse_ids
+        )
         self.test = pd.read_feather(DATA_DIR / "test.f")
 
         articles = pd.read_feather(DATA_DIR / "articles.f")
@@ -149,9 +151,7 @@ class ImprovedRanker:
         self.calibration_candidates = self._merge_extra_dense(
             self.calibration_candidates, "calibration"
         )
-        self.test_candidates = self._merge_extra_dense(
-            self.test_candidates, "test"
-        )
+        self.test_candidates = self._merge_extra_dense(self.test_candidates, "test")
 
         self.calibration_embeddings = np.load(
             PROCESSED_DIR / "multilingual_e5_base_calibration.npy"
@@ -179,10 +179,10 @@ class ImprovedRanker:
         )
         test_char = vectorizer.transform(self.test["query_text"].fillna("").astype(str))
         self.calibration_char_similarity = (
-            calibration_char @ calibration_char.T
-        ).toarray().astype(np.float32)
-        self.test_char_similarity = (test_char @ calibration_char.T).toarray().astype(
-            np.float32
+            (calibration_char @ calibration_char.T).toarray().astype(np.float32)
+        )
+        self.test_char_similarity = (
+            (test_char @ calibration_char.T).toarray().astype(np.float32)
         )
         self.calibration_dense_similarity = (
             self.calibration_embeddings @ self.calibration_embeddings.T
@@ -229,11 +229,13 @@ class ImprovedRanker:
         matrix = np.full(
             (len(self.calibration), len(self.article_ids)), 10_000, dtype=np.int16
         )
-        for query_id, rows in self.calibration_candidates.groupby("query_id", sort=False):
+        for query_id, rows in self.calibration_candidates.groupby(
+            "query_id", sort=False
+        ):
             query_position = self.query_id_to_position[int(query_id)]
-            ordered = rows.sort_values(
-                ["rrf_rank", "article_id"], kind="stable"
-            )["article_id"].astype(int)
+            ordered = rows.sort_values(["rrf_rank", "article_id"], kind="stable")[
+                "article_id"
+            ].astype(int)
             for rank, article_id in enumerate(ordered, start=1):
                 matrix[query_position, self.article_position[article_id]] = rank
         return matrix
@@ -248,10 +250,14 @@ class ImprovedRanker:
 
         for query_position in train_positions:
             relevant = self.calibration.iloc[int(query_position)]["relevant_ids"]
-            positions = [self.article_position[int(article_id)] for article_id in relevant]
+            positions = [
+                self.article_position[int(article_id)] for article_id in relevant
+            ]
             for article_position in positions:
                 prior[article_position] += 1.0
-                prototype[article_position] += self.calibration_embeddings[query_position]
+                prototype[article_position] += self.calibration_embeddings[
+                    query_position
+                ]
             for first in positions:
                 for second in positions:
                     if first != second:
@@ -307,7 +313,10 @@ class ImprovedRanker:
         is_test: bool,
     ) -> np.ndarray:
         candidate_positions = np.fromiter(
-            (self.article_position[int(article_id)] for article_id in candidate_article_ids),
+            (
+                self.article_position[int(article_id)]
+                for article_id in candidate_article_ids
+            ),
             dtype=int,
             count=len(candidate_article_ids),
         )
@@ -349,7 +358,6 @@ class ImprovedRanker:
             np.clip((prototype_confidence - 0.90) / (0.94 - 0.90), 0.0, 1.0)
         )
 
-        lift_rank = _ranks_desc(statistics.lift, prototype_exists)
         anchor_order = np.argsort(candidate_rrf_ranks, kind="stable")[:3]
         anchor_positions = candidate_positions[anchor_order]
         anchor_weights = np.array([1.0, 0.5, 0.33], dtype=np.float32)[
@@ -363,7 +371,9 @@ class ImprovedRanker:
         cooccurrence_top1[candidate_positions == anchor_positions[0]] = 0.0
         cooccurrence_top3 = np.zeros(len(candidate_positions), dtype=np.float32)
         for weight, anchor_position in zip(anchor_weights, anchor_positions):
-            values = statistics.cooccurrence[anchor_position, candidate_positions].copy()
+            values = statistics.cooccurrence[
+                anchor_position, candidate_positions
+            ].copy()
             values[candidate_positions == anchor_position] = 0.0
             cooccurrence_top3 += weight * values
 
@@ -502,9 +512,9 @@ class ImprovedRanker:
 
         model_rr = cls._reciprocal_rank(scored["model_component_rank"])
         raw_rr = cls._reciprocal_rank(scored["rrf_rank"])
-        knn_rr = cls._reciprocal_rank(scored["knn_component_rank"]) * scored[
-            "knn_found"
-        ]
+        knn_rr = (
+            cls._reciprocal_rank(scored["knn_component_rank"]) * scored["knn_found"]
+        )
         prototype_rr = cls._reciprocal_rank(scored["prototype_component_rank"])
         dense_rr = cls._reciprocal_rank(scored["dense_component_rank"])
         mini_frida_rr = cls._reciprocal_rank(scored["mini_frida_component_rank"])
@@ -556,7 +566,10 @@ class ImprovedRanker:
             while remaining and len(selected) < TOP_K:
                 if selected:
                     cooccurrence_bonus = statistics.cooccurrence[
-                        np.ix_(candidate_positions[selected], candidate_positions[remaining])
+                        np.ix_(
+                            candidate_positions[selected],
+                            candidate_positions[remaining],
+                        )
                     ].max(axis=0)
                     selection_scores = (
                         base_scores[remaining]
@@ -625,9 +638,7 @@ class ImprovedRanker:
             print(f"fold {outer_fold}: MAP@10={np.mean(fold_scores):.6f}")
 
         scores = [
-            _average_precision(
-                predictions[int(row.query_id)], row.relevant_ids
-            )
+            _average_precision(predictions[int(row.query_id)], row.relevant_ids)
             for row in self.calibration.itertuples(index=False)
         ]
         pd.concat(scored_frames, ignore_index=True).to_parquet(
@@ -662,7 +673,9 @@ class ImprovedRanker:
         )
 
 
-def validate_submission(answer: pd.DataFrame, test: pd.DataFrame, article_ids: np.ndarray) -> None:
+def validate_submission(
+    answer: pd.DataFrame, test: pd.DataFrame, article_ids: np.ndarray
+) -> None:
     assert list(answer.columns) == ["query_id", "answer"]
     assert answer["query_id"].tolist() == test["query_id"].astype(int).tolist()
     assert answer["query_id"].is_unique

@@ -61,8 +61,12 @@ def write_approved_answer(answer: pd.DataFrame, output: Path) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Train the improved ranker and write answer.csv")
-    parser.add_argument("--evaluate", action="store_true", help="run strict grouped OOF evaluation")
+    parser = argparse.ArgumentParser(
+        description="Train the improved ranker and write answer.csv"
+    )
+    parser.add_argument(
+        "--evaluate", action="store_true", help="run strict grouped OOF evaluation"
+    )
     parser.add_argument("--out", default=str(PROJECT_ROOT / "answer.csv"))
     args = parser.parse_args()
 

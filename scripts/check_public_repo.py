@@ -13,20 +13,47 @@ FORBIDDEN_PATHS = {
     "data/calibration.f",
     "data/test.f",
 }
+FORBIDDEN_NAMES = {".env", ".git-credentials"}
+FORBIDDEN_SUFFIXES = (".f", ".key", ".p12", ".pem", ".pfx")
 
 
-def tracked_files() -> list[str]:
+def tracked_files(project_root: Path = PROJECT_ROOT) -> list[str]:
     result = subprocess.run(
         ["git", "ls-files", "-z"],
-        cwd=PROJECT_ROOT,
+        cwd=project_root,
         check=True,
         capture_output=True,
     )
+    return [value.decode("utf-8") for value in result.stdout.split(b"\0") if value]
+
+
+def historical_files(project_root: Path = PROJECT_ROOT) -> list[str]:
+    result = subprocess.run(
+        ["git", "rev-list", "--objects", "HEAD"],
+        cwd=project_root,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
     return [
-        value.decode("utf-8")
-        for value in result.stdout.split(b"\0")
-        if value
+        line.split(" ", maxsplit=1)[1]
+        for line in result.stdout.splitlines()
+        if " " in line
     ]
+
+
+def is_forbidden_path(path: str) -> bool:
+    value = Path(path)
+    secret_environment = value.name == ".env" or (
+        value.name.startswith(".env.") and value.name != ".env.example"
+    )
+    return (
+        path in FORBIDDEN_PATHS
+        or value.name in FORBIDDEN_NAMES
+        or secret_environment
+        or path.endswith(FORBIDDEN_SUFFIXES)
+        or path.startswith(FORBIDDEN_PREFIXES)
+    )
 
 
 def notebook_has_private_output(path: Path) -> bool:
@@ -40,23 +67,24 @@ def notebook_has_private_output(path: Path) -> bool:
 
 def main() -> None:
     files = tracked_files()
-    forbidden = [
-        path
-        for path in files
-        if path in FORBIDDEN_PATHS
-        or path.endswith(".f")
-        or path.startswith(FORBIDDEN_PREFIXES)
-    ]
+    forbidden = [path for path in files if is_forbidden_path(path)]
+    historical_forbidden = sorted(
+        {path for path in historical_files() if is_forbidden_path(path)}
+    )
     dirty_notebooks = [
         path
         for path in files
-        if path.endswith(".ipynb")
-        and notebook_has_private_output(PROJECT_ROOT / path)
+        if path.endswith(".ipynb") and notebook_has_private_output(PROJECT_ROOT / path)
     ]
-    if forbidden or dirty_notebooks:
+    if forbidden or historical_forbidden or dirty_notebooks:
         details = []
         if forbidden:
             details.append("private/generated paths tracked: " + ", ".join(forbidden))
+        if historical_forbidden:
+            details.append(
+                "private/generated paths present in HEAD history: "
+                + ", ".join(historical_forbidden)
+            )
         if dirty_notebooks:
             details.append(
                 "notebooks contain outputs/execution state: "

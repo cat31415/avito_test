@@ -16,5 +16,5 @@
 пересоздать из трёх исходных файлов командой из корневой директории:
 
 ```bash
-uv run python -m scripts.build_all --device auto
+uv run python -m scripts.build_all --device cpu
 ```

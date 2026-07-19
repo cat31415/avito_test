@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import re
-from collections import defaultdict
 from functools import lru_cache
 from pathlib import Path
 
@@ -101,10 +100,14 @@ def build_e5_embeddings(
     test: pd.DataFrame,
     *,
     batch_size: int,
+    device: str,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     model_dir = install_dense_model(project_root=PROJECT_ROOT)
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = SentenceTransformer(str(model_dir), device=device, local_files_only=True)
+    use_cuda = device == "cuda" or (device == "auto" and torch.cuda.is_available())
+    model_device = "cuda" if use_cuda else "cpu"
+    model = SentenceTransformer(
+        str(model_dir), device=model_device, local_files_only=True
+    )
     model.max_seq_length = 512
     chunk_embeddings = _load_or_encode(
         model,
@@ -195,12 +198,11 @@ def candidate_frame(
         for article_id in candidate_ids:
             items = [source.get(article_id) for source in sources]
             found = [int(item is not None) for item in items]
-            ranks = [item[0] if item is not None else TOP_CANDIDATES + 1 for item in items]
-            missing_score = np.nan if include_labels else 0.0
-            scores = [
-                item[1] if item is not None else missing_score
-                for item in items
+            ranks = [
+                item[0] if item is not None else TOP_CANDIDATES + 1 for item in items
             ]
+            missing_score = np.nan if include_labels else 0.0
+            scores = [item[1] if item is not None else missing_score for item in items]
             # Use ordinary left-to-right addition instead of built-in sum().
             # Python 3.12+ uses compensated float summation, while the original
             # notebooks accumulated RRF terms one at a time.  The distinction is
@@ -383,6 +385,7 @@ def main() -> None:
         description="Build private, derived retrieval artifacts from the supplied task data"
     )
     parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="cpu")
     parser.add_argument(
         "--rebuild-chunks",
         action="store_true",
@@ -401,7 +404,11 @@ def main() -> None:
     calibration = pd.read_feather(DATA_DIR / "calibration.f")
     test = pd.read_feather(DATA_DIR / "test.f")
     embeddings = build_e5_embeddings(
-        chunks, calibration, test, batch_size=args.batch_size
+        chunks,
+        calibration,
+        test,
+        batch_size=args.batch_size,
+        device=args.device,
     )
     build_retrieval_artifacts(chunks, calibration, test, embeddings)
     print("base retrieval artifacts are ready")

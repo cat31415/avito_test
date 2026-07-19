@@ -14,6 +14,7 @@ from huggingface_hub import snapshot_download
 
 
 DENSE_MODEL_REPO_ID = "intfloat/multilingual-e5-base"
+DENSE_MODEL_REVISION = "d128750597153bb5987e10b1c3493a34e5a4502a"
 DENSE_MODEL_DIR = Path("models") / "multilingual-e5-base"
 
 DENSE_MODEL_ALLOW_PATTERNS = [
@@ -148,6 +149,7 @@ def install_dense_model(
     try:
         snapshot_download(
             repo_id=DENSE_MODEL_REPO_ID,
+            revision=DENSE_MODEL_REVISION,
             local_dir=model_dir,
             allow_patterns=DENSE_MODEL_ALLOW_PATTERNS,
             max_workers=1,

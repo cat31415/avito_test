@@ -20,6 +20,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data"
 PROCESSED_DIR = DATA_DIR / "processed"
 MODEL_REPO_ID = "skatzR/USER-BGE-M3-ONNX-INT8"
+MODEL_REVISION = "4c89cf5351b21965791ef223c6d2f8d045474be0"
 MODEL_DIR = PROJECT_ROOT / "models" / "user-bge-m3-int8-onnx"
 MODEL_FILE = "model_quantized.onnx"
 MODEL_PATH = MODEL_DIR / MODEL_FILE
@@ -42,6 +43,7 @@ def install_model() -> Path:
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     snapshot_download(
         repo_id=MODEL_REPO_ID,
+        revision=MODEL_REVISION,
         local_dir=MODEL_DIR,
         allow_patterns=MODEL_FILES,
         max_workers=1,

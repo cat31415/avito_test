@@ -21,9 +21,7 @@ class _FakeSentenceTransformer:
 
     def encode(self, texts, *, prompt_name, batch_size, **_kwargs):
         self.calls.append((list(texts), prompt_name, batch_size))
-        values = np.asarray(
-            [[len(text), 1.0, 2.0] for text in texts], dtype=np.float32
-        )
+        values = np.asarray([[len(text), 1.0, 2.0] for text in texts], dtype=np.float32)
         return values / np.linalg.norm(values, axis=1, keepdims=True)
 
 
@@ -31,11 +29,14 @@ class FridaOfficialDenseTests(unittest.TestCase):
     def test_text_deduplication_preserves_inverse_order(self) -> None:
         unique, inverse = deduplicate_texts(["second", "first", "second"])
         self.assertEqual(unique, ["second", "first"])
-        self.assertEqual([unique[position] for position in inverse], [
-            "second",
-            "first",
-            "second",
-        ])
+        self.assertEqual(
+            [unique[position] for position in inverse],
+            [
+                "second",
+                "first",
+                "second",
+            ],
+        )
 
     def test_document_chunks_preserve_metadata_and_cover_tail(self) -> None:
         body_words = [f"word{position}" for position in range(175)]

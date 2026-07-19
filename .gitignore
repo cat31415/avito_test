@@ -30,4 +30,16 @@ notebooks/.executed/
 
 # Local editor/agent state.
 .vscode/
+.idea/
+*.code-workspace
+.DS_Store
 .gstack/
+
+# Local credentials and signing material.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx

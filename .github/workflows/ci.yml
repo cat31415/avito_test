@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  public-repository:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install uv and Python
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b # v8.1.0
+        with:
+          python-version: "3.13"
+          enable-cache: true
+
+      - name: Install locked dependencies
+        run: uv sync --frozen
+
+      - name: Check public repository privacy
+        run: |
+          uv run python scripts/sanitize_notebooks.py --check
+          uv run python scripts/check_public_repo.py
+
+      - name: Run unit tests
+        run: uv run python -m unittest discover -s tests -v
+
+      - name: Lint and check formatting
+        run: |
+          uvx ruff@0.15.22 check src scripts tests
+          uvx ruff@0.15.22 format --check src scripts tests
+
+      - name: Compile Python sources
+        run: uv run python -m compileall -q src scripts tests

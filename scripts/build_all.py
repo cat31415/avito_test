@@ -26,7 +26,7 @@ def command_plan(
     if batch_size is not None:
         frida.extend(["--batch-size", str(batch_size)])
     return [
-        [python, "-m", "scripts.build_base_artifacts"],
+        [python, "-m", "scripts.build_base_artifacts", "--device", device],
         [python, "-m", "scripts.build_extra_dense"],
         [python, "-m", "scripts.build_user_bge_dense"],
         frida,
@@ -39,7 +39,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Rebuild every derived artifact and answer.csv from supplied task data"
     )
-    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    parser.add_argument(
+        "--device",
+        choices=("auto", "cpu", "cuda"),
+        default="cpu",
+        help=(
+            "Embedding device. CPU is the reproducible default used for the "
+            "approved answer hash; auto/cuda may differ at floating-point ties."
+        ),
+    )
     parser.add_argument("--frida-batch-size", type=int)
     parser.add_argument("--out", type=Path, default=PROJECT_ROOT / "answer.csv")
     parser.add_argument("--offline", action="store_true")

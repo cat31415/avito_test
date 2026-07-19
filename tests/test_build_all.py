@@ -30,6 +30,7 @@ class BuildAllTests(unittest.TestCase):
             ],
         )
         self.assertEqual(plan[0][0], sys.executable)
+        self.assertEqual(plan[0][-2:], ["--device", "cpu"])
         self.assertIn("--batch-size", plan[3])
 
 

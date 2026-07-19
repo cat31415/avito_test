@@ -138,7 +138,10 @@ def build_article_chunks(articles: pd.DataFrame) -> pd.DataFrame:
                 splitter.split_text(section["section_text"])
             ):
                 metadata = [f"Название статьи: {article_title}"]
-                if section["section_title"] and section["section_title"] != article_title:
+                if (
+                    section["section_title"]
+                    and section["section_title"] != article_title
+                ):
                     metadata.append(f"Раздел: {section['section_title']}")
                 rows.append(
                     {
@@ -169,7 +172,10 @@ def build_article_chunks(articles: pd.DataFrame) -> pd.DataFrame:
     ]
     if chunks.empty or not chunks["chunk_id"].is_unique:
         raise RuntimeError("HTML preprocessing produced invalid chunks")
-    if chunks["embedding_text"].isna().any() or chunks["embedding_text"].str.strip().eq("").any():
+    if (
+        chunks["embedding_text"].isna().any()
+        or chunks["embedding_text"].str.strip().eq("").any()
+    ):
         raise RuntimeError("HTML preprocessing produced empty embedding text")
     return chunks
 

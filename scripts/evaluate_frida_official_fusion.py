@@ -80,9 +80,7 @@ def metrics(
     scores: dict[int, float] = {}
     for row in ranker.calibration.itertuples(index=False):
         query_id = int(row.query_id)
-        scores[query_id] = _average_precision(
-            predictions[query_id], row.relevant_ids
-        )
+        scores[query_id] = _average_precision(predictions[query_id], row.relevant_ids)
     rare = [score for query_id, score in scores.items() if query_id in rare_ids]
     popular = [score for query_id, score in scores.items() if query_id not in rare_ids]
     return {
@@ -147,9 +145,7 @@ def evaluate_weights(
     rows: list[dict[str, float]] = []
     for cooccurrence_weight in cooccurrence_weights:
         for weight in weights:
-            merged["trial_score"] = (
-                merged["base_score"] + weight * merged["frida_rr"]
-            )
+            merged["trial_score"] = merged["base_score"] + weight * merged["frida_rr"]
             predictions: dict[int, list[int]] = {}
             fold_maps: dict[int, float] = {}
             for fold, fold_rows in merged.groupby("outer_fold", sort=True):
@@ -206,14 +202,12 @@ def main() -> None:
     ranker = ImprovedRanker()
     rare_ids = rare_query_ids(ranker)
     if len(rare_ids) != 57:
-        raise RuntimeError(f"Rare bucket drifted: expected 57 queries, got {len(rare_ids)}")
+        raise RuntimeError(
+            f"Rare bucket drifted: expected 57 queries, got {len(rare_ids)}"
+        )
 
-    frida_scores = pd.read_parquet(
-        PROCESSED_DIR / "frida_official_calibration.parquet"
-    )
-    standalone = metrics(
-        standalone_predictions(frida_scores), ranker, rare_ids
-    )
+    frida_scores = pd.read_parquet(PROCESSED_DIR / "frida_official_calibration.parquet")
+    standalone = metrics(standalone_predictions(frida_scores), ranker, rare_ids)
     print(
         "standalone FRIDA: "
         f"MAP={standalone['map']:.6f} "

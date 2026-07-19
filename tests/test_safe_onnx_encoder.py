@@ -24,9 +24,7 @@ class _FakeSession:
     def run(self, _outputs, inputs):
         batch_size, sequence_length = inputs["input_ids"].shape
         self.batch_sizes.append(batch_size)
-        return [
-            np.ones((batch_size, sequence_length, 6), dtype=np.float32)
-        ]
+        return [np.ones((batch_size, sequence_length, 6), dtype=np.float32)]
 
 
 class OnnxDenseSafetyTests(unittest.TestCase):

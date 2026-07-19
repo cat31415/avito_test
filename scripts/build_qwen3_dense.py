@@ -21,6 +21,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data"
 PROCESSED_DIR = DATA_DIR / "processed"
 MODEL_REPO_ID = "onnx-community/Qwen3-Embedding-0.6B-ONNX"
+MODEL_REVISION = "c25a394dd583836952667c12f008335071b3f43d"
 MODEL_DIR = PROJECT_ROOT / "models" / "qwen3-embedding-0.6b-onnx"
 MODEL_PATH = MODEL_DIR / "onnx" / "model_int8.onnx"
 MODEL_PREFIX = "qwen3_embedding_06b"
@@ -51,6 +52,7 @@ def install_model() -> Path:
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     snapshot_download(
         repo_id=MODEL_REPO_ID,
+        revision=MODEL_REVISION,
         local_dir=MODEL_DIR,
         allow_patterns=MODEL_FILES,
         max_workers=1,
@@ -125,9 +127,7 @@ class Qwen3OnnxEncoder:
             batch_length = len(batch)
             for name in self.input_names:
                 if name.startswith("past_key_values."):
-                    inputs[name] = np.zeros(
-                        (batch_length, 8, 0, 128), dtype=np.float32
-                    )
+                    inputs[name] = np.zeros((batch_length, 8, 0, 128), dtype=np.float32)
 
             hidden = self.session.run(["last_hidden_state"], inputs)[0]
             embeddings = np.asarray(hidden[:, -1, :], dtype=np.float32)
@@ -201,9 +201,7 @@ def article_scores(
     article_ids: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
     similarities = query_embeddings @ chunk_embeddings.T
-    scores = np.full(
-        (len(query_embeddings), len(article_ids)), -1.0, dtype=np.float32
-    )
+    scores = np.full((len(query_embeddings), len(article_ids)), -1.0, dtype=np.float32)
     for article_position, article_id in enumerate(article_ids):
         mask = chunk_article_ids == article_id
         if mask.any():
@@ -211,9 +209,9 @@ def article_scores(
 
     order = np.argsort(-scores, axis=1, kind="stable")
     ranks = np.empty_like(order, dtype=np.int16)
-    ranks[
-        np.arange(len(query_embeddings))[:, None], order
-    ] = np.arange(1, len(article_ids) + 1, dtype=np.int16)
+    ranks[np.arange(len(query_embeddings))[:, None], order] = np.arange(
+        1, len(article_ids) + 1, dtype=np.int16
+    )
     return scores, ranks
 
 
@@ -255,9 +253,7 @@ def main() -> None:
             for heading in dict.fromkeys(rows["section_title"].fillna("").astype(str))
             if heading and heading != title
         )
-        body_preview = "\n".join(
-            rows["embedding_text"].fillna("").astype(str)
-        )[:4_000]
+        body_preview = "\n".join(rows["embedding_text"].fillna("").astype(str))[:4_000]
         article_documents.append(
             f"Название статьи: {title}\nРазделы:\n{headings}\n\n{body_preview}"
         )
@@ -272,9 +268,7 @@ def main() -> None:
         query_embeddings = encoder.encode(
             queries["query_text"].fillna("").astype(str).tolist(),
             is_query=True,
-            checkpoint_path=(
-                PROCESSED_DIR / f"{MODEL_PREFIX}_{split}.checkpoint.npz"
-            ),
+            checkpoint_path=(PROCESSED_DIR / f"{MODEL_PREFIX}_{split}.checkpoint.npz"),
         )
         scores, ranks = article_scores(
             query_embeddings,

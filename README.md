@@ -1,5 +1,7 @@
 # Поиск статей справки Avito
 
+[![CI](https://github.com/cat31415/avito_test/actions/workflows/ci.yml/badge.svg)](https://github.com/cat31415/avito_test/actions/workflows/ci.yml)
+
 Решение ранжирует до 10 `article_id` для каждого пользовательского вопроса.
 Готовый файл для отправки — `answer.csv` (в Git не публикуется).
 
@@ -56,8 +58,12 @@
 ```bash
 # Полная сборка с нуля. На CPU официальный FRIDA считается долго, но сохраняет
 # checkpoint и продолжает прерванный запуск.
-uv sync --frozen && uv run python -m scripts.build_all --device auto
+uv sync --frozen && uv run python -m scripts.build_all --device cpu
 ```
+
+CPU используется намеренно: это канонический режим, в котором получен эталонный
+SHA-256. `--device auto` и `--device cuda` доступны для экспериментов, но иной
+порядок floating-point ties может не пройти строгую проверку хэша.
 
 Финальный шаг атомарно записывает `answer.csv` и проверяет SHA-256
 эталонного результата. Если код или зависимость меняет прогнозы, сборка
@@ -66,7 +72,7 @@ uv sync --frozen && uv run python -m scripts.build_all --device auto
 План можно проверить без запуска тяжёлых моделей:
 
 ```bash
-uv run python -m scripts.build_all --device cpu --dry-run
+uv run python -m scripts.build_all --dry-run
 ```
 
 После полной сборки отдельные быстрые команды доступны для повторной оценки и
@@ -81,6 +87,10 @@ uv run python -m src.run_improved --out answer.csv
 
 # Проверить формат ответа и защитные тесты
 uv run python -m unittest discover -s tests -v
+
+# Проверить стиль без изменения файлов
+uvx ruff@0.15.22 check src scripts tests
+uvx ruff@0.15.22 format --check src scripts tests
 ```
 
 То же создание ответа доступно через `uv run python main.py`.
@@ -134,3 +144,20 @@ uv run python -m scripts.evaluate_frida_official_fusion \
 
 Весовые файлы лежат в `models/`, исключены из Git и не обращаются к внешним API
 во время ранжирования пользовательских запросов.
+
+## Open-source модели
+
+- [`intfloat/multilingual-e5-base`](https://huggingface.co/intfloat/multilingual-e5-base)
+  для базового dense retrieval и query-прототипов;
+- [`sergeyzh/rubert-mini-frida`](https://huggingface.co/sergeyzh/rubert-mini-frida)
+  как компактный дополнительный retriever;
+- [`skatzR/USER-BGE-M3-ONNX-INT8`](https://huggingface.co/skatzR/USER-BGE-M3-ONNX-INT8)
+  как независимый русскоязычный dense-сигнал;
+- [`ai-forever/FRIDA`](https://huggingface.co/ai-forever/FRIDA) в float32
+  как финальный семантический retriever.
+
+`scripts/build_qwen3_dense.py` оставлен как воспроизводимый эксперимент, но его
+ранги не входят в финальный ансамбль.
+
+Все загрузки закреплены на конкретных Hugging Face commit SHA, поэтому новая
+сборка не подхватит незаметно обновившиеся веса или tokenizer-файлы.

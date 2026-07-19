@@ -19,6 +19,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "data"
 PROCESSED_DIR = DATA_DIR / "processed"
 MODEL_REPO_ID = "sergeyzh/rubert-mini-frida"
+MODEL_REVISION = "32a82388a9f99c99eca74494731f7ee6e9a9fe3a"
 MODEL_DIR = PROJECT_ROOT / "models" / "rubert-mini-frida"
 MODEL_MARKER = MODEL_DIR / "modules.json"
 MODEL_PREFIX = "rubert_mini_frida"
@@ -32,6 +33,7 @@ def install_model() -> Path:
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     snapshot_download(
         repo_id=MODEL_REPO_ID,
+        revision=MODEL_REVISION,
         local_dir=MODEL_DIR,
         max_workers=1,
     )
@@ -63,9 +65,7 @@ def article_scores(
     article_ids: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
     similarities = query_embeddings @ chunk_embeddings.T
-    scores = np.full(
-        (len(query_embeddings), len(article_ids)), -1.0, dtype=np.float32
-    )
+    scores = np.full((len(query_embeddings), len(article_ids)), -1.0, dtype=np.float32)
 
     for article_position, article_id in enumerate(article_ids):
         chunk_mask = chunk_article_ids == article_id
@@ -74,9 +74,9 @@ def article_scores(
 
     order = np.argsort(-scores, axis=1, kind="stable")
     ranks = np.empty_like(order, dtype=np.int16)
-    ranks[
-        np.arange(len(query_embeddings))[:, None], order
-    ] = np.arange(1, len(article_ids) + 1, dtype=np.int16)
+    ranks[np.arange(len(query_embeddings))[:, None], order] = np.arange(
+        1, len(article_ids) + 1, dtype=np.int16
+    )
     return scores, ranks
 
 
@@ -103,9 +103,7 @@ def save_query_article_scores(
 def main() -> None:
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
     model_dir = install_model()
-    model = SentenceTransformer(
-        str(model_dir), device="cpu", local_files_only=True
-    )
+    model = SentenceTransformer(str(model_dir), device="cpu", local_files_only=True)
     model.max_seq_length = 512
 
     chunks = pd.read_parquet(PROCESSED_DIR / "article_chunks.parquet")
